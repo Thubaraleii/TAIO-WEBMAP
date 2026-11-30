@@ -58,6 +58,8 @@ MARCA_NAVY = "#1B1F2E"
 MARCA_CINZA_CLARO = "#F2F2F2"
 MARCA_FONTE = "Montserrat, Arial, sans-serif"
 
+import sys as _sys_itx; _sys_itx.path.insert(0, str(Path(__file__).parent))
+import intrusivas as itx  # classes das intrusivas (corpo + Alto/Baixo-Ti)
 COR_SILL = "#49B18C"
 COR_DIQUE = "#AFEC7C"
 COR_TI_ALTO = "#E67E22"
@@ -241,9 +243,10 @@ def carregar_lineamentos():
 
 def carregar_intrusiva():
     gdf_lito = gpd.read_file(LITOLOGIA_ATUALIZADA)
-    gdf = gdf_lito.loc[gdf_lito["tipo"] == "intrusiva", ["formacao", "geometry"]].rename(columns={"formacao": "tipo"})
+    gdf_lito = itx.rotular(gdf_lito)
+    gdf = gdf_lito.loc[gdf_lito["tipo"] == "intrusiva", ["unidade", "geometry"]].rename(columns={"unidade": "tipo"})
     gdf = para_wgs84(gdf)
-    gdf["cor"] = gdf["tipo"].map({"Soleira": COR_SILL, "Dique": COR_DIQUE}).fillna("#999999")
+    gdf["cor"] = gdf["tipo"].map(itx.COR_ROTULO).fillna("#999999")
     gdf["categoria"] = gdf["tipo"]
     gdf["popup"] = gdf["tipo"]
     return gdf[["tipo", "cor", "categoria", "popup", "geometry"]]
@@ -437,7 +440,7 @@ def main():
             {"cor": it["cor"], "label": it["label"]} for it in formacoes_itens
         ]},
         "Sill/Dique": {"tipo": "area", "itens": [
-            {"cor": COR_SILL, "label": "Soleira"}, {"cor": COR_DIQUE, "label": "Dique"},
+            *[{"cor": c, "label": r} for r, c in zip(itx.ROTULOS, itx.CORES)],
         ]},
         "Geoquímica (Alto/Baixo-Ti)": {"tipo": "ponto", "itens": [
             {"cor": COR_TI_ALTO, "label": "Alto-Ti"}, {"cor": COR_TI_BAIXO, "label": "Baixo-Ti"},
@@ -600,7 +603,7 @@ def main():
     }});
 
     var intrusivaLayer = L.geoJSON({json.dumps(geojson_intrusiva, ensure_ascii=False)}, {{
-        style: function(f) {{ return {{ color: '#000', weight: 1, fillColor: f.properties.cor, fillOpacity: 0.75 }}; }},
+        style: function(f) {{ return {{ color: f.properties.cor, weight: 1.6, fillColor: f.properties.cor, fillOpacity: 0.85 }}; }},
         onEachFeature: function(f, layer) {{
             layer.bindPopup(f.properties.popup);
             registrarSub('Sill/Dique', f, layer);
